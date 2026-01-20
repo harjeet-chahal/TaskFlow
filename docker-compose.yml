@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  # --- Databases ---
+  auth-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: taskflow_auth
+      POSTGRES_USER: sa
+      POSTGRES_PASSWORD: password
+    ports:
+      - "54321:5432" # Mapped to host port 54321 to avoid conflict if desired, or keep hidden
+
+  user-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: taskflow_user
+      POSTGRES_USER: sa
+      POSTGRES_PASSWORD: password
+    ports:
+      - "54322:5432"
+
+  task-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: taskflow_task
+      POSTGRES_USER: sa
+      POSTGRES_PASSWORD: password
+    ports:
+      - "54323:5432"
+
+  # --- Application Services ---
+  auth-service:
+    build: ./auth-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://auth-db:5432/taskflow_auth
+      SPRING_DATASOURCE_USERNAME: sa
+      SPRING_DATASOURCE_PASSWORD: password
+    depends_on:
+      - auth-db
+
+  user-service:
+    build: ./user-service
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://user-db:5432/taskflow_user
+      SPRING_DATASOURCE_USERNAME: sa
+      SPRING_DATASOURCE_PASSWORD: password
+    depends_on:
+      - user-db
+
+  task-service:
+    build: ./task-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://task-db:5432/taskflow_task
+      SPRING_DATASOURCE_USERNAME: sa
+      SPRING_DATASOURCE_PASSWORD: password
+    depends_on:
+      - task-db
